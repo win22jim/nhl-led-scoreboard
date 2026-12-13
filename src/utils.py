@@ -129,8 +129,7 @@ def get_lat_lng(location):
                     #So, we will default to a Tragically Hip song lyric
                     #At the 100th meridian, where the great plains begin
                     latlng = [float(67.833333), float(-100)]
-                    
-                g.latlng = latlng
+
                 message = "Unable to find location with open street maps or IP address, using lat/lon of your timezone, {}".format(str(latlng))
 
         if ok:
