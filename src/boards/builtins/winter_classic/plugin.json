@@ -1,0 +1,17 @@
+{
+  "name": "Winter Classic",
+  "description": "Countdown to your team's Winter Classic, with the event artwork and falling snow",
+  "version": "1.0.0",
+  "author": "NHL LED Scoreboard",
+  "enabled": true,
+  "requirements": {
+    "app_version": ">=2025.01.00"
+  },
+  "boards": [
+    {
+      "id": "winter_classic",
+      "class_name": "WinterClassicBoard",
+      "module": "board"
+    }
+  ]
+}

@@ -34,6 +34,8 @@ Every network retry loop in `data.py` was written against the old `requests`-bas
 
 ### New Features
 
+**Winter Classic countdown** — add `winter_classic` to a board rotation. When your team plays in this season's Winter Classic it shows the days (then hours and minutes) to puck drop with the event artwork and falling snow, and leaves the rotation once the game starts. The artwork is downloaded on first use, not stored in the repository.
+
 **Shootout screen** — during a live shootout the scoreboard shows every attempt for both teams (green square for a goal, red X for a miss or save), with a round number in sudden death. Each scorer gets the same name card as a regular goal. No configuration needed.
 
 **Phone-friendly web dashboard** — on a phone, `http://<pi-ip>:5000/dashboard` uses a bottom tab bar and single-column forms, with "Add board" and arrow buttons in place of drag and drop. Use your browser's "Add to Home Screen" to open it like an app.
