@@ -17,6 +17,7 @@ class GoalRenderer:
         team = scoring_team
         goal_details = team.goal_plays[-1] # Get the last goal of the list of plays
         team_colors = data.config.team_colors
+        self.header = None  # replaces the "GOAL @ time/period" line when set
         self.period = goal_details.period
         self.periodTime = goal_details.periodTime
         self.teamAbbrev = team.abbrev
@@ -54,7 +55,7 @@ class GoalRenderer:
     def draw_scorer(self):
         self.matrix.draw_text_layout(
             self.layout.header,
-            "GOAL @ {}/{}".format(self.periodTime, self.period),
+            self.header or "GOAL @ {}/{}".format(self.periodTime, self.period),
             fillColor=(self.team_txt_color['r'], self.team_txt_color['g'], self.team_txt_color['b']),
             backgroundColor=(self.team_bg_color['r'], self.team_bg_color['g'], self.team_bg_color['b'])
         )

@@ -35,6 +35,26 @@ def filter_plays(plays, away_id, home_id):
     return away_goal_plays, away_penalties, home_goal_plays, home_penalties
 
 
+def get_shootout_attempts(plays, away_id, home_id, players=None):
+    """
+        Every shootout attempt in the order taken, as ("away" | "home", scored, shooter).
+        A save, a miss and a failed attempt all count as not scored.
+        shooter is the roster entry from players, or None if it isn't listed.
+    """
+    sides = {away_id: "away", home_id: "home"}
+    attempt_types = ("goal", "shot-on-goal", "missed-shot", "failed-shot-attempt")
+    attempts = []
+    for play in sorted(plays, key=lambda p: p.get("sortOrder", 0)):
+        if play.get("periodDescriptor", {}).get("periodType") != "SO" or play.get("typeDescKey") not in attempt_types:
+            continue
+        details = play.get("details", {})
+        side = sides.get(details.get("eventOwnerTeamId"))
+        if side:
+            shooter_id = details.get("scoringPlayerId") or details.get("shootingPlayerId")
+            attempts.append((side, play["typeDescKey"] == "goal", (players or {}).get(shooter_id)))
+    return attempts
+
+
 def get_goal_players(play_details, roster, opposing_roster):
     """
         Grab the list of players involved in a goal and return their Id except for assists which is a list of Ids
@@ -198,6 +218,8 @@ class Scoreboard(GameSummaryBoard):
         away_penalties = []
         home_penalties = []
 
+        self.in_shootout = (overview.get("periodDescriptor") or {}).get("periodType") == "SO"
+
         # Parse rosters
         self.away_roster = {}
         self.home_roster = {}
@@ -206,6 +228,10 @@ class Scoreboard(GameSummaryBoard):
                 self.home_roster[player["playerId"]] = player
             else:
                 self.away_roster[player["playerId"]] = player
+
+        self.shootout_attempts = get_shootout_attempts(
+            overview["plays"], away_team_id, home_team_id, {**self.away_roster, **self.home_roster}
+        )
 
         # Parse plays (goals and penalties)
         home_skaters = 5

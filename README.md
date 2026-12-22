@@ -34,6 +34,10 @@ Every network retry loop in `data.py` was written against the old `requests`-bas
 
 ### New Features
 
+**Shootout screen** — during a live shootout the scoreboard shows every attempt for both teams (green square for a goal, red X for a miss or save), with a round number in sudden death. Each scorer gets the same name card as a regular goal. No configuration needed.
+
+**Phone-friendly web dashboard** — on a phone, `http://<pi-ip>:5000/dashboard` uses a bottom tab bar and single-column forms, with "Add board" and arrow buttons in place of drag and drop. Use your browser's "Add to Home Screen" to open it like an app.
+
 **Team News rewritten — readable headlines instead of a 45-second crawl**
 The board showed one story per visit as a scrolling headline followed by the API's `summary` field. That summary is a ~300-character wire paragraph — about 1100px in the 8px pixel font — which took **40-47 seconds** to crawl along the bottom of an otherwise-blank screen. It read as a stray flickering line at the bottom and as the board having hung. The stray "line" had a second cause too: the scroll cleared only its own region, so the previous item's truncated summary stayed frozen on the rows it didn't own.
 - **Headlines only.** Summaries are dropped; the headline carries the information.

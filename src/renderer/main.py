@@ -12,6 +12,7 @@ from data.season_phase import SeasonPhase
 from renderer.goal import GoalRenderer
 from renderer.penalty import PenaltyRenderer
 from renderer.scoreboard import ScoreboardRenderer
+from renderer.shootout import ShootoutRenderer
 from utils import get_file
 
 debug = logging.getLogger("scoreboard")
@@ -201,6 +202,8 @@ class MainRenderer:
             # Cache to save goals and penalties and allow all the details to be collected on the API.
             self.goal_team_cache = []
             self.penalties_team_cache = []
+            # Attempts already shown; None until a live shootout is on screen
+            self.shootout_attempts_seen = None
             self.sleepEvent.clear()
 
             while not self.sleepEvent.is_set():
@@ -258,8 +261,13 @@ class MainRenderer:
 
                     self.check_new_penalty()
                     self.check_new_goals()
-                    self.__render_live(sbrenderer)
-                    if self.scoreboard.intermission:
+                    if self.scoreboard.in_shootout:
+                        self.__render_shootout()
+                    else:
+                        # Watching before the shootout starts, so its first attempt counts as new
+                        self.shootout_attempts_seen = 0
+                        self.__render_live(sbrenderer)
+                    if self.scoreboard.intermission and not self.scoreboard.in_shootout:
                         debug.info("Main event is in Intermission")
 
                         # Show Boards for Intermission
@@ -281,6 +289,7 @@ class MainRenderer:
                         self.sbQueue.put_nowait(qItem)
 
                     sbrenderer = ScoreboardRenderer(self.data, self.matrix, self.scoreboard)
+                    self.__render_shootout_result()
                     self.check_new_goals()
                     """ if self.data.isPlayoff and self.data.stanleycup_round:
                         self.data.check_stanley_cup_champion()
@@ -297,6 +306,7 @@ class MainRenderer:
                     debug.info("FINAL")
 
                     sbrenderer = ScoreboardRenderer(self.data, self.matrix, self.scoreboard)
+                    self.__render_shootout_result()
                     self.check_new_goals()
                     """ if self.data.isPlayoff and self.data.stanleycup_round:
                         self.data.check_stanley_cup_champion()
@@ -380,6 +390,23 @@ class MainRenderer:
             sbrenderer.show_SOG = True
         sbrenderer.render()
         self.alternate_data_counter += 1
+
+    def __render_shootout(self):
+        debug.info("Showing Shootout")
+        renderer = ShootoutRenderer(self.data, self.matrix, self.sleepEvent, self.scoreboard)
+        renderer.render(self.shootout_attempts_seen)
+        self.shootout_attempts_seen = len(self.scoreboard.shootout_attempts)
+
+    def __render_shootout_result(self):
+        """Hold the final shootout board once, so the deciding attempt is seen."""
+        if self.shootout_attempts_seen is None or not self.scoreboard.shootout_attempts:
+            return
+        self.__render_shootout()
+        # The winner's extra goal was already shown, so don't announce it again
+        self.away_score = self.scoreboard.away_team.goals
+        self.home_score = self.scoreboard.home_team.goals
+        self.shootout_attempts_seen = None
+        self.sleepEvent.wait(10)
 
     def __render_irregular(self, sbrenderer):
         debug.info("Showing Irregular")
