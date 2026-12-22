@@ -1,0 +1,12 @@
+{
+  "name": "NHL LED Scoreboard",
+  "short_name": "Scoreboard",
+  "start_url": "/dashboard",
+  "display": "standalone",
+  "background_color": "#080c18",
+  "theme_color": "#0d1526",
+  "icons": [
+    { "src": "/assets/images/dashboard-icon-180.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "/assets/images/dashboard-icon-512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

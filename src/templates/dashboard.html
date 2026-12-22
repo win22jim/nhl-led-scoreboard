@@ -2,7 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0d1526">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Scoreboard">
+<link rel="apple-touch-icon" href="/assets/images/dashboard-icon-180.png">
+<link rel="manifest" href="/assets/dashboard.webmanifest">
 <title>NHL LED Scoreboard — Dashboard</title>
 <style>
   :root {
@@ -588,6 +595,144 @@
   .collapse-section.open .collapse-arrow { transform: rotate(180deg); }
   .collapse-body { display: none; padding: 16px; border: 1px solid var(--border); border-top: none; border-radius: 0 0 var(--radius-sm) var(--radius-sm); }
   .collapse-section.open .collapse-body { display: block; }
+
+  /* ── PHONE-ONLY ELEMENTS (hidden on desktop) ── */
+  .nav-more, .mobile-only, .sheet-backdrop { display: none; }
+
+  /* ── PHONE LAYOUT ── */
+  @media (max-width: 768px), (max-height: 500px) and (pointer: coarse) {
+    body { height: 100dvh; font-size: 16px; -webkit-text-size-adjust: 100%; }
+    a, button, .nav-item, .toggle, .radio-btn, .state-header, .accordion-header, .collapse-header {
+      -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+    }
+
+    .header {
+      height: auto; min-height: 52px;
+      padding: env(safe-area-inset-top) max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
+    }
+    .header-nav, .logo-mark, .desktop-only { display: none; }
+    span.mobile-only { display: inline; }
+    .header h1 { font-size: 17px; }
+    #statusUptime { display: none; }
+    .unsaved-banner { display: none !important; }
+
+    /* Sidebar becomes a bottom tab bar */
+    .app-body { flex-direction: column; min-height: 0; }
+    .main { order: 1; min-height: 0; }
+    .sidebar {
+      order: 2; width: 100%; flex-direction: row; overflow: visible;
+      padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+      border-right: none; border-top: 1px solid var(--border);
+    }
+    .sidebar-section, .sidebar-sep, .sidebar .nav-secondary { display: none; }
+    .nav-item {
+      flex: 1; flex-direction: column; justify-content: center; gap: 2px;
+      min-height: 56px; padding: 6px 2px; font-size: 11px; border-left: none;
+      background: none; text-align: center;
+    }
+    .nav-item:hover { background: none; }
+    .nav-item.active { background: none; }
+    .nav-icon { font-size: 21px; width: auto; }
+    .nav-more { display: flex; }
+
+    .tab-content {
+      padding: 16px max(14px, env(safe-area-inset-right)) 24px max(14px, env(safe-area-inset-left));
+      overscroll-behavior: contain;
+    }
+    .section-title { font-size: 28px; }
+    .card { padding: 16px; border-radius: 14px; }
+    .card-title { font-size: 15px; }
+    .card-desc, .section-sub { font-size: 13px; }
+
+    /* One column everywhere */
+    .field-row, .field-row-3, .states-grid { grid-template-columns: 1fr; }
+    .status-detail { grid-template-columns: 1fr 1fr; }
+    .check-grid { grid-template-columns: 1fr 1fr; }
+    .field-row, .field-row-3 { row-gap: 14px; margin-bottom: 14px; }
+    .field-row .field, .field-row-3 .field { margin-bottom: 0; }
+
+    /* 16px inputs stop iOS zooming on focus; 44px targets */
+    input[type="text"], input[type="number"], input[type="time"], input[type="password"], select, textarea, .log-filter {
+      font-size: 16px; min-height: 44px;
+    }
+    .btn, .btn-sm { min-height: 44px; justify-content: center; font-size: 15px; }
+    .radio-btn, .check-item, .log-tab { min-height: 44px; display: flex; align-items: center; justify-content: center; }
+    .toggle-row { gap: 12px; min-height: 52px; }
+    .toggle { width: 51px; height: 31px; }
+    .toggle-slider { border-radius: 16px; }
+    .toggle-slider::before { width: 25px; height: 25px; }
+    .toggle input:checked + .toggle-slider::before { transform: translateX(20px); }
+    .state-header, .accordion-header, .collapse-header { min-height: 50px; }
+    .service-controls { display: grid; grid-template-columns: 1fr 1fr; }
+    code { overflow-wrap: anywhere; }
+
+    /* Board rotation: buttons instead of drag and drop */
+    .available-pool, .drop-zone, .chip-drag { display: none; }
+    .state-title { font-size: 13px; }
+    .board-list { min-height: 0; }
+    .board-chip { font-size: 15px; min-height: 48px; padding: 0 4px 0 14px; cursor: default; }
+    .chip-label { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .board-chip .mobile-only {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 44px; height: 44px; background: none; border: none; color: var(--primary-hi); font-size: 18px;
+    }
+    .board-chip button:disabled { opacity: 0.25; }
+    .chip-remove { width: 44px; height: 44px; display: inline-flex; align-items: center; justify-content: center; font-size: 24px; }
+    .btn.add-board { display: flex; width: calc(100% - 16px); margin: 0 8px 8px; }
+
+    /* Preferred teams */
+    .tag { font-size: 15px; min-height: 40px; padding: 0 4px 0 12px; }
+    .tag .mobile-only {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 36px; height: 40px; background: none; border: none; color: var(--primary-hi); font-size: 15px;
+    }
+    .tag-remove { width: 36px; text-align: center; font-size: 22px; }
+    .tags-add-btn { min-width: 44px; min-height: 40px; font-size: 28px; }
+    .tags-dropdown {
+      position: fixed; left: 8px; right: 8px; bottom: calc(64px + env(safe-area-inset-bottom));
+      width: auto; max-height: 55dvh; border-radius: 14px; margin: 0 !important;
+    }
+    .tags-dropdown-item { min-height: 48px; display: flex; align-items: center; font-size: 16px; }
+
+    .id-remove { width: 44px; height: 44px; }
+
+    /* Save bar appears only when there is something to save */
+    .footer-bar { display: none; padding: 8px 12px; }
+    .unsaved-banner.visible ~ .app-body .footer-bar { display: flex; }
+    .footer-left { display: none; }
+    .footer-right { flex: 1; }
+    .footer-right .btn { flex: 1; }
+
+    .logs-toolbar, .logs-toolbar > div { flex-wrap: wrap; width: 100%; }
+    .log-filter { width: 100%; }
+    .log-viewer { height: 55dvh; padding: 10px; }
+
+    .toast-container { left: 12px; right: 12px; bottom: auto; top: calc(60px + env(safe-area-inset-top)); }
+    .toast.success, .toast.error, .toast.info { background: var(--bg-input); }
+
+    /* Bottom sheet (More menu, Add board) */
+    .sheet-backdrop.open {
+      display: flex; position: fixed; inset: 0; z-index: 1000;
+      background: rgba(0,0,0,0.55); align-items: flex-end;
+    }
+    .sheet {
+      width: 100%; max-height: 80dvh; display: flex; flex-direction: column;
+      background: var(--bg-card); border-radius: 18px 18px 0 0; border-top: 1px solid var(--border-hi);
+      padding-bottom: env(safe-area-inset-bottom); animation: sheetUp 0.2s ease;
+    }
+    .sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 12px 6px 18px; }
+    .sheet-title { font-size: 17px; font-weight: 700; }
+    .sheet-body { overflow-y: auto; overscroll-behavior: contain; padding: 0 8px 12px; }
+    .sheet-item {
+      display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 8px 12px;
+      background: none; border: none; border-bottom: 1px solid var(--border);
+      color: var(--text); font: inherit; text-align: left; text-decoration: none;
+    }
+    .sheet-item small { display: block; color: var(--text-muted); font-size: 12px; }
+    .sheet-item:active { background: var(--bg-hover); }
+  }
+  @keyframes sheetUp { from { transform: translateY(100%); } to { transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .sheet { animation: none !important; } }
 </style>
 </head>
 <body>
@@ -630,25 +775,28 @@
     <div class="nav-item active" data-tab="status" onclick="switchTab('status')">
       <span class="nav-icon">📊</span> Status
     </div>
-    <div class="nav-item" data-tab="general" onclick="switchTab('general')">
+    <div class="nav-item nav-secondary" data-tab="general" onclick="switchTab('general')">
       <span class="nav-icon">⚙️</span> General
     </div>
     <div class="nav-item" data-tab="preferences" onclick="switchTab('preferences')">
-      <span class="nav-icon">🎯</span> Preferences
+      <span class="nav-icon">🎯</span> <span class="desktop-only">Preferences</span><span class="mobile-only">Prefs</span>
     </div>
     <div class="nav-item" data-tab="rotation" onclick="switchTab('rotation')">
-      <span class="nav-icon">🔄</span> Board Rotation
+      <span class="nav-icon">🔄</span> <span><span class="desktop-only">Board </span>Rotation</span>
     </div>
     <div class="nav-item" data-tab="boards" onclick="switchTab('boards')">
-      <span class="nav-icon">📋</span> Board Settings
+      <span class="nav-icon">📋</span> <span class="desktop-only">Board Settings</span><span class="mobile-only">Boards</span>
     </div>
     <div class="sidebar-sep"></div>
     <div class="sidebar-section">System</div>
-    <div class="nav-item" data-tab="logs" onclick="switchTab('logs')">
+    <div class="nav-item nav-secondary" data-tab="logs" onclick="switchTab('logs')">
       <span class="nav-icon">📜</span> Logs
     </div>
-    <div class="nav-item" data-tab="advanced" onclick="switchTab('advanced')">
+    <div class="nav-item nav-secondary" data-tab="advanced" onclick="switchTab('advanced')">
       <span class="nav-icon">🔧</span> Advanced I/O
+    </div>
+    <div class="nav-item nav-more" id="navMore" onclick="openMoreSheet()">
+      <span class="nav-icon">•••</span> More
     </div>
   </aside>
 
@@ -706,7 +854,7 @@
             <div>📜 Stdout log: <code style="color:var(--primary-hi);">/var/log/scoreboard.stdout.log</code></div>
             <div>📜 Stderr log: <code style="color:var(--primary-hi);">/var/log/scoreboard.stderr.log</code></div>
             <div>🐍 Venv: <code style="color:var(--primary-hi);">/home/pi/nhlsb-venv/</code></div>
-            <div>🌐 Branch: <code style="color:var(--primary-hi);">win22jim/nhl-led-scoreboard @ 2026.x.x-beta</code></div>
+            <div>🌐 Branch: <code style="color:var(--primary-hi);">win22jim/nhl-led-scoreboard @ main</code></div>
           </div>
         </div>
       </div>
@@ -764,7 +912,7 @@
             <div style="position:relative;">
               <div class="tags-dropdown" id="teamDropdown" style="display:none;margin-top:4px;"></div>
             </div>
-            <div class="field-hint">Drag tags to reorder. First team is the favourite.</div>
+            <div class="field-hint"><span class="desktop-only">Drag tags to reorder.</span><span class="mobile-only">Tap ◀ to move a team earlier.</span> First team is the favourite.</div>
           </div>
         </div>
 
@@ -851,7 +999,7 @@
       <!-- ═══ BOARD ROTATION TAB ═══ -->
       <div class="tab-pane" id="tab-rotation">
         <div class="section-title">Board Rotation</div>
-        <div class="section-sub">Drag boards into each game state, or drag to reorder within a state.</div>
+        <div class="section-sub"><span class="desktop-only">Drag boards into each game state, or drag to reorder within a state.</span><span class="mobile-only">Add boards to each game state and use the arrows to set their order.</span></div>
 
         <div class="available-pool">
           <div class="pool-title">Available Boards — drag into any state</div>
@@ -1838,6 +1986,17 @@
   </div>
 </div>
 
+<!-- BOTTOM SHEET (phone) -->
+<div class="sheet-backdrop" id="sheetBackdrop" onclick="if (event.target === this) closeSheet()">
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-head">
+      <div class="sheet-title" id="sheetTitle"></div>
+      <button class="btn btn-outline btn-sm" onclick="closeSheet()">Done</button>
+    </div>
+    <div class="sheet-body" id="sheetBody"></div>
+  </div>
+</div>
+
 <!-- TOAST CONTAINER -->
 <div class="toast-container" id="toastContainer"></div>
 
@@ -1959,6 +2118,7 @@ function renderStateColumns() {
         ${s.description ? `<div class="state-desc">${escapeHTML(s.description)}</div>` : ''}
         <div class="board-list" id="state-${s.id}" data-state="${s.id}"></div>
         <div class="drop-zone" id="dz-${s.id}" style="margin:0 8px 8px;">+ Drop board here</div>
+        <button type="button" class="btn btn-outline add-board mobile-only">+ Add board</button>
       </div>
     `;
     grid.appendChild(card);
@@ -1970,6 +2130,7 @@ function renderStateColumns() {
       if (open) cur.delete(s.id); else cur.add(s.id);
       localStorage.setItem('collapsedStates', JSON.stringify([...cur]));
     });
+    card.querySelector('.add-board').addEventListener('click', () => openAddBoardSheet(s));
     // Wire drag handlers programmatically so the state id is closed over (avoids
     // template injection if state ids ever come from user-supplied data).
     const list = card.querySelector(`#state-${s.id}`);
@@ -1990,8 +2151,12 @@ function renderStateColumns() {
 function switchTab(name) {
   document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
   document.querySelectorAll('.tab-pane').forEach(el => el.classList.remove('active'));
-  document.querySelector(`[data-tab="${name}"]`).classList.add('active');
+  const item = document.querySelector(`[data-tab="${name}"]`);
+  item.classList.add('active');
+  // On a phone these tabs live behind "More", so light that up instead
+  if (item.classList.contains('nav-secondary')) document.getElementById('navMore').classList.add('active');
   document.getElementById(`tab-${name}`).classList.add('active');
+  document.querySelector('.tab-content').scrollTop = 0;
   if (name === 'logs') fetchLogs();
 }
 
@@ -2529,7 +2694,8 @@ function renderTeamTags(teams) {
     tag.className = 'tag';
     tag.draggable = true;
     tag.dataset.idx = i;
-    tag.innerHTML = `${t} <span class="tag-remove" onclick="removeTeam(${i})">×</span>`;
+    const earlier = i ? `<button type="button" class="mobile-only" aria-label="Move ${t} earlier" onclick="event.stopPropagation(); moveTeamEarlier(${i})">◀</button>` : '';
+    tag.innerHTML = `${t} ${earlier}<span class="tag-remove" onclick="removeTeam(${i})">×</span>`;
     tag.addEventListener('dragstart', e => { e.dataTransfer.setData('text/plain', i); });
     tag.addEventListener('dragover', e => e.preventDefault());
     tag.addEventListener('drop', e => {
@@ -2540,6 +2706,11 @@ function renderTeamTags(teams) {
     });
     container.appendChild(tag);
   });
+}
+function moveTeamEarlier(i) {
+  [currentTeams[i - 1], currentTeams[i]] = [currentTeams[i], currentTeams[i - 1]];
+  renderTeamTags(currentTeams);
+  markDirty();
 }
 function getTeamTags() { return [...currentTeams]; }
 function removeTeam(i) { currentTeams.splice(i, 1); renderTeamTags(currentTeams); markDirty(); }
@@ -2581,7 +2752,9 @@ function makeChip(board, state) {
   const drag = document.createElement('span');
   drag.className = 'chip-drag';
   drag.textContent = '⠿';
-  const label = document.createTextNode(' ' + board + ' ');
+  const label = document.createElement('span');
+  label.className = 'chip-label';
+  label.textContent = ' ' + board + ' ';
   const remove = document.createElement('span');
   remove.className = 'chip-remove';
   remove.textContent = '×';
@@ -2593,6 +2766,23 @@ function makeChip(board, state) {
   });
   chip.appendChild(drag);
   chip.appendChild(label);
+  // Phone reorder buttons
+  [[-1, '↑', 'Move up'], [1, '↓', 'Move down']].forEach(([step, glyph, title]) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'mobile-only chip-move';
+    btn.dataset.step = step;
+    btn.textContent = glyph;
+    btn.setAttribute('aria-label', `${title}: ${board}`);
+    btn.addEventListener('click', () => {
+      const other = step < 0 ? chip.previousElementSibling : chip.nextElementSibling;
+      if (!other) return;
+      chip.parentElement.insertBefore(chip, step < 0 ? other : other.nextSibling);
+      updateMoveButtons(chip.parentElement);
+      markDirty();
+    });
+    chip.appendChild(btn);
+  });
   chip.appendChild(remove);
 
   chip.addEventListener('dragstart', e => {
@@ -2699,6 +2889,65 @@ function getStateList(state) {
 function updateStateCount(state) {
   const n = $(`state-${state}`).querySelectorAll('.board-chip').length;
   $(`count-${state}`).textContent = `${n} board${n !== 1 ? 's' : ''}`;
+  updateMoveButtons($(`state-${state}`));
+}
+
+function updateMoveButtons(list) {
+  const chips = [...list.querySelectorAll('.board-chip')];
+  chips.forEach((chip, i) => chip.querySelectorAll('.chip-move').forEach(btn => {
+    btn.disabled = btn.dataset.step === '-1' ? i === 0 : i === chips.length - 1;
+  }));
+}
+
+// ── BOTTOM SHEET (phone) ─────────────────────────────────────────────
+function openSheet(title, items) {
+  $('sheetTitle').textContent = title;
+  const body = $('sheetBody');
+  body.innerHTML = '';
+  items.forEach(it => {
+    const el = document.createElement(it.href ? 'a' : 'button');
+    el.className = 'sheet-item';
+    if (it.href) el.href = it.href; else { el.type = 'button'; el.addEventListener('click', it.onClick); }
+    const text = document.createElement('span');
+    text.textContent = it.label;
+    if (it.desc) {
+      const small = document.createElement('small');
+      small.textContent = it.desc;
+      text.appendChild(small);
+    }
+    if (it.icon) {
+      const icon = document.createElement('span');
+      icon.textContent = it.icon;
+      el.appendChild(icon);
+    }
+    el.appendChild(text);
+    body.appendChild(el);
+  });
+  if (!items.length) body.textContent = 'Every board is already in this list.';
+  $('sheetBackdrop').classList.add('open');
+}
+function closeSheet() { $('sheetBackdrop').classList.remove('open'); }
+
+function openMoreSheet() {
+  const tab = (name, icon, label) => ({icon, label, onClick: () => { closeSheet(); switchTab(name); }});
+  openSheet('More', [
+    tab('general', '⚙️', 'General'),
+    tab('logs', '📜', 'Logs'),
+    tab('advanced', '🔧', 'Advanced I/O'),
+    {icon: '🖼️', label: 'Logo Editor', href: '/'},
+    {icon: '📋', label: 'Team Summary layout', href: '/team_summary'},
+  ]);
+}
+
+function openAddBoardSheet(state) {
+  const present = new Set(getStateList(state.id));
+  openSheet(`Add to ${state.name}`, AVAILABLE_BOARDS
+    .filter(meta => !meta.system && !present.has(meta.id))
+    .map(meta => ({
+      label: meta.name || meta.id,
+      desc: meta.description,
+      onClick: () => { _performDrop({board: meta.id, fromPool: true}, state.id, null, false); closeSheet(); },
+    })));
 }
 
 function updatePoolChips() {
