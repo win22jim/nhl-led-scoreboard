@@ -223,6 +223,8 @@ class TeamSummaryBoard(BoardBase):
             "location": location,
             "winning_team_id": winning_team_id,
             "losing_team_id": losing_team_id,
+            # "REG", "OT" or "SO" on finished games
+            "last_period_type": (game.get("gameOutcome") or {}).get("lastPeriodType"),
             "game_state": game_state,
             "is_irregular": game_state in IRREGULAR_GAME_STATES,
             "date": game_date,
@@ -281,8 +283,11 @@ class TeamSummaryBoard(BoardBase):
                     draw.text((0, 34), "W", fill=(50, 255, 50), font=self.font)
                     draw.text((5, 34), score_text, fill=(255, 255, 255), font=self.font)
                 elif prev_info['losing_team_id'] == team_id:
-                    draw.text((0, 34), "L", fill=(255, 50, 50), font=self.font)
-                    draw.text((5, 34), score_text, fill=(255, 255, 255), font=self.font)
+                    # Overtime and shootout losses both count as OTL in the standings
+                    loss_text = "OTL" if prev_info['last_period_type'] in ("OT", "SO") else "L"
+                    draw.text((0, 34), loss_text, fill=(255, 50, 50), font=self.font)
+                    score_x = int(draw.textlength(loss_text, font=self.font)) + 1
+                    draw.text((score_x, 34), score_text, fill=(255, 255, 255), font=self.font)
         else:
             draw.text((1, 27), "--------", fill=(200, 200, 200), font=self.font)
 
