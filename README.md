@@ -36,6 +36,14 @@ Every network retry loop in `data.py` was written against the old `requests`-bas
 
 **Winter Classic countdown** — add `winter_classic` to a board rotation. When your team plays in this season's Winter Classic it shows the days (then hours and minutes) to puck drop with the event artwork and falling snow, and leaves the rotation once the game starts. The artwork is downloaded on first use, not stored in the repository.
 
+**NBA** — follow a basketball team alongside your NHL team. Add an `nba` section under `boards`, and add `nba` to any board rotation to see the live score, last result and next game:
+
+```json
+"nba": { "team": "UTAH", "takeover": true }
+```
+
+`team` is ESPN's abbreviation (`UTAH`, `DEN`, `LAL`…). With `takeover` on, a live game fills the screen until it ends. Your NHL team comes first: its live game is never interrupted, and it takes the screen back within about 30 seconds of starting. A takeover begins between boards, so it can lag tip-off by the length of one board. It needs `live_mode` on and stays off while the screensaver is showing. Scores come from ESPN's unofficial API and logos are downloaded on first use.
+
 **Shootout screen** — during a live shootout the scoreboard shows every attempt for both teams (green square for a goal, red X for a miss or save), with a round number in sudden death. Each scorer gets the same name card as a regular goal. No configuration needed.
 
 **Phone-friendly web dashboard** — on a phone, `http://<pi-ip>:5000/dashboard` uses a bottom tab bar and single-column forms, with "Add board" and arrow buttons in place of drag and drop. Use your browser's "Add to Home Screen" to open it like an app.

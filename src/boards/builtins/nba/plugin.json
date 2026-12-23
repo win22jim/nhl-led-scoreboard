@@ -1,0 +1,17 @@
+{
+  "name": "NBA",
+  "description": "Your NBA team's live score, last result and next game. Live games can take over the screen.",
+  "version": "1.0.0",
+  "author": "NHL LED Scoreboard",
+  "enabled": true,
+  "requirements": {
+    "app_version": ">=2025.01.00"
+  },
+  "boards": [
+    {
+      "id": "nba",
+      "class_name": "NBABoard",
+      "module": "board"
+    }
+  ]
+}

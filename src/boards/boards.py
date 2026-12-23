@@ -17,6 +17,7 @@ from time import time
 
 from packaging import version
 
+from basketball import takeover as basketball_takeover
 from boards.christmas import Christmas
 from boards.clock import Clock
 from boards.ovi_tracker import OviTrackerRenderer
@@ -482,6 +483,13 @@ class Boards:
         """
         return self.board_manager.get_initialized_boards()
 
+    def _basketball_takeover(self, data, matrix, sleepEvent):
+        try:
+            return basketball_takeover.run(data, matrix, sleepEvent)
+        except Exception as e:
+            debug.error(f"NBA takeover failed: {e}", exc_info=True)
+            return False
+
     # Board handler for PushButton
     def _pb_board(self, data, matrix, sleepEvent):
         self.render_board(data.config.pushbutton_state_triggered1, data, matrix, sleepEvent)
@@ -500,6 +508,10 @@ class Boards:
         boards_list = list(data.config.boards_off_day)
         bord_index = 0
         while True:
+            # A live NBA game takes over; leave this rotation if the NHL then needs the screen
+            if self._basketball_takeover(data, matrix, sleepEvent):
+                return
+
             board_id = boards_list[bord_index]
             data.curr_board = board_id
             debug.debug(f"Off Day Board Index: {bord_index} Board: {board_id}")
@@ -574,6 +586,10 @@ class Boards:
         boards_list = list(data.config.boards_scheduled)
         bord_index = 0
         while True:
+            # A live NBA game takes over; leave this rotation if the NHL then needs the screen
+            if self._basketball_takeover(data, matrix, sleepEvent):
+                return
+
             board_id = boards_list[bord_index]
             data.curr_board = board_id
 
@@ -718,6 +734,10 @@ class Boards:
         boards_list = list(data.config.boards_post_game)
         bord_index = 0
         while True:
+            # A live NBA game takes over; leave this rotation if the NHL then needs the screen
+            if self._basketball_takeover(data, matrix, sleepEvent):
+                return
+
             board_id = boards_list[bord_index]
             data.curr_board = board_id
 
@@ -805,6 +825,10 @@ class Boards:
 
         bord_index = 0
         while True:
+            # A live NBA game takes over; leave this rotation if the NHL then needs the screen
+            if self._basketball_takeover(data, matrix, sleepEvent):
+                return
+
             board_id = boards_list[bord_index]
             data.curr_board = board_id
             debug.debug(f"{state_label} board index: {bord_index} board: {board_id}")

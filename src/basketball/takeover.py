@@ -1,0 +1,83 @@
+"""
+Hands the whole screen to a live NBA game.
+
+The NHL comes first: this never runs while a preferred NHL team is playing,
+and gives the screen back as soon as one starts.
+"""
+
+import logging
+import time
+
+from basketball.screen import show_game
+from basketball.tracker import tracker_for
+
+debug = logging.getLogger("scoreboard")
+
+REDRAW = 5
+NHL_CHECK = 30
+FINAL_HOLD = 60
+
+
+def settings(data):
+    """The user's "nba" board config, or None if basketball isn't set up."""
+    return getattr(data.config, "_boards_raw", {}).get("nba")
+
+
+def nhl_is_live(data):
+    """True while the NHL game being followed today is in progress."""
+    if data.is_nhl_offday() or (data.is_pref_team_offday() and not data.is_finals_game_day()):
+        return False
+    data.refresh_overview()
+    overview = getattr(data, "overview", None) or {}
+    return overview.get("gameState") in ("LIVE", "CRIT")
+
+
+def _interrupted(data, sleepEvent):
+    """Something the board rotation handles is waiting."""
+    return (
+        sleepEvent.is_set() or data.pb_trigger or data.mqtt_trigger
+        or data.wx_alert_interrupt or data.screensaver
+    )
+
+
+def run(data, matrix, sleepEvent):
+    """
+    Show the live game until it ends.
+
+    Returns True when it stopped because an NHL game went live, so the caller
+    can leave its rotation straight away. Returns False otherwise.
+    """
+    config = settings(data)
+    if config is None or not config.get("takeover", True) or not data.config.live_mode:
+        return False
+    if _interrupted(data, sleepEvent):
+        return False
+    tracker = tracker_for(config.get("team", "UTAH"))
+    game = tracker.live_game()
+    if game is None or nhl_is_live(data):
+        return False
+
+    debug.info(f"NBA takeover: {game.away.abbrev} at {game.home.abbrev}")
+    screensaver_blocked = data.screensaver_livegame
+    data.screensaver_livegame = True
+    nhl_checked = time.monotonic()
+    try:
+        while game is not None:
+            if _interrupted(data, sleepEvent):
+                return False
+            show_game(data, matrix, game)
+            sleepEvent.wait(REDRAW)
+            if time.monotonic() - nhl_checked >= NHL_CHECK:
+                nhl_checked = time.monotonic()
+                if nhl_is_live(data):
+                    debug.info("NBA takeover: NHL game is live, handing back the screen")
+                    return True
+            game_id, game = game.id, tracker.live_game()
+
+        final = tracker.game(game_id)
+        if final is not None and final.is_final and not _interrupted(data, sleepEvent):
+            show_game(data, matrix, final)
+            sleepEvent.wait(FINAL_HOLD)
+        return False
+    finally:
+        data.screensaver_livegame = screensaver_blocked
