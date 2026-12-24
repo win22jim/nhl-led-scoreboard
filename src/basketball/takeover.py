@@ -3,6 +3,9 @@ Hands the whole screen to a live NBA game.
 
 The NHL comes first: this never runs while a preferred NHL team is playing,
 and gives the screen back as soon as one starts.
+
+Halftime works like a hockey intermission: around the score, the rest of the
+day's NBA games and then the intermission boards.
 """
 
 import logging
@@ -18,6 +21,9 @@ REDRAW = 5
 NHL_CHECK = 30
 FINAL_HOLD = 60
 POPUP_HOLD = 4
+HALFTIME_SCORE_HOLD = 10
+TICKER_HOLD = 5
+HALFTIME = "STATUS_HALFTIME"
 
 
 def settings(data):
@@ -42,9 +48,53 @@ def _interrupted(data, sleepEvent):
     )
 
 
-def run(data, matrix, sleepEvent):
+class _NhlWatch:
+    """Looks for a live NHL game, no more than every NHL_CHECK seconds."""
+
+    def __init__(self, data):
+        self.data = data
+        self.checked = time.monotonic()
+
+    def started(self):
+        if time.monotonic() - self.checked < NHL_CHECK:
+            return False
+        self.checked = time.monotonic()
+        if not nhl_is_live(self.data):
+            return False
+        debug.info("NBA takeover: NHL game is live, handing back the screen")
+        return True
+
+
+def _halftime(data, matrix, sleepEvent, tracker, game_id, boards, nhl):
     """
-    Show the live game until it ends.
+    One pass through the other NBA games and the intermission boards, ending
+    early once play resumes.
+
+    Returns True for a live NHL game, False for anything else the rotation has
+    to handle, and None to carry on with the takeover.
+    """
+
+    def ticker(other):
+        show_game(data, matrix, other)
+        sleepEvent.wait(TICKER_HOLD)
+
+    steps = [lambda other=other: ticker(other) for other in tracker.other_games(game_id)]
+    for step in steps + list(boards):
+        if _interrupted(data, sleepEvent):
+            return False
+        if nhl.started():
+            return True
+        game = tracker.live_game()
+        if game is None or game.status != HALFTIME:
+            break
+        step()
+    return None
+
+
+def run(data, matrix, sleepEvent, boards=()):
+    """
+    Show the live game until it ends. `boards` are callables that each show one
+    intermission board, for halftime.
 
     Returns True when it stopped because an NHL game went live, so the caller
     can leave its rotation straight away. Returns False otherwise.
@@ -62,7 +112,7 @@ def run(data, matrix, sleepEvent):
     debug.info(f"NBA takeover: {game.away.abbrev} at {game.home.abbrev}")
     screensaver_blocked = data.screensaver_livegame
     data.screensaver_livegame = True
-    nhl_checked = time.monotonic()
+    nhl = _NhlWatch(data)
     watcher = PlayWatcher(game.id, config.get("team", "UTAH")) if config.get("popups", True) else None
     try:
         while game is not None:
@@ -74,12 +124,15 @@ def run(data, matrix, sleepEvent):
                 show_popup(data, matrix, popup)
                 sleepEvent.wait(POPUP_HOLD)
             show_game(data, matrix, game)
-            sleepEvent.wait(REDRAW)
-            if time.monotonic() - nhl_checked >= NHL_CHECK:
-                nhl_checked = time.monotonic()
-                if nhl_is_live(data):
-                    debug.info("NBA takeover: NHL game is live, handing back the screen")
-                    return True
+            if game.status == HALFTIME:
+                sleepEvent.wait(HALFTIME_SCORE_HOLD)
+                result = _halftime(data, matrix, sleepEvent, tracker, game.id, boards, nhl)
+                if result is not None:
+                    return result
+            else:
+                sleepEvent.wait(REDRAW)
+            if nhl.started():
+                return True
             game_id, game = game.id, tracker.live_game()
 
         final = tracker.game(game_id)

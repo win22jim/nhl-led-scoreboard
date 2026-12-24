@@ -21,6 +21,7 @@ class Tracker:
         self._schedule = []
         self._schedule_due = 0.0
         self._updates = {}  # game id -> newest scoreboard version
+        self._scoreboard = []  # every game on the day last polled
         self._polled = 0.0
         self._updated = 0.0
 
@@ -45,7 +46,10 @@ class Tracker:
             if time.monotonic() - self._polled < LIVE_POLL:
                 return
             self._polled = time.monotonic()
-            for latest in espn.fetch_scoreboard(game.start) or []:
+            scoreboard = espn.fetch_scoreboard(game.start)
+            if scoreboard:
+                self._scoreboard = scoreboard
+            for latest in scoreboard or []:
                 if latest.id == game.id:
                     self._updates[game.id] = latest
                     self._updated = time.monotonic()
@@ -56,6 +60,10 @@ class Tracker:
         if time.monotonic() - self._updated > STALE_AFTER:
             return None
         return next((g for g in self.games() if g.state == "in"), None)
+
+    def other_games(self, game_id):
+        """The rest of the league's games on the same day."""
+        return [g for g in self._scoreboard if g.id != game_id]
 
     def game(self, game_id):
         return next((g for g in self.games() if g.id == game_id), None)

@@ -484,8 +484,16 @@ class Boards:
         return self.board_manager.get_initialized_boards()
 
     def _basketball_takeover(self, data, matrix, sleepEvent):
+        def intermission_board(board_id):
+            try:
+                self.render_board(board_id, data, matrix, sleepEvent)
+            except ValueError:
+                debug.error(f"Board not found: {board_id}. Check board exists and config.json is correct")
+
         try:
-            return basketball_takeover.run(data, matrix, sleepEvent)
+            # The nba board would only repeat the takeover's own score
+            halftime = [lambda b=b: intermission_board(b) for b in data.config.boards_intermission if b != "nba"]
+            return basketball_takeover.run(data, matrix, sleepEvent, halftime)
         except Exception as e:
             debug.error(f"NBA takeover failed: {e}", exc_info=True)
             return False
