@@ -35,6 +35,9 @@ GRAY = (110, 110, 110)
 GREEN = (40, 220, 80)
 RED = (235, 50, 50)
 BLACK = (0, 0, 0)
+# Ticker position dots, in the hockey ticker's colours
+DOT_ON = (255, 50, 50)
+DOT_OFF = (70, 70, 70)
 AMBER = (255, 190, 60)
 
 _logos = {}
@@ -139,7 +142,16 @@ def _compose(frame, text, scale):
     return frame
 
 
-def draw_game(game, width, height, fonts, time_format):
+def _draw_dots(text, index, count):
+    """A dot per ticker game along the bottom row, the one on screen in red."""
+    spacing = 2 if count > 10 else 3
+    left = 32 - (spacing * (count - 1) + 1) // 2
+    for i in range(count):
+        text.draw.point((left + i * spacing, 31), fill=DOT_ON if i == index else DOT_OFF)
+
+
+def draw_game(game, width, height, fonts, time_format, position=None):
+    """`position` is (index, count) for a game shown as part of a ticker."""
     scale = _scale(width, height)
     frame = Image.new("RGBA", (64 * scale, 32 * scale), (0, 0, 0, 255))
     text = _Text()
@@ -161,7 +173,7 @@ def draw_game(game, width, height, fonts, time_format):
         for team, other in ((game.away, game.home), (game.home, game.away)):
             lost = game.is_final and team.score < other.score
             sides.append((str(team.score), fonts.font_large, GRAY if lost else WHITE))
-        gap, y = SCORE_GAP, 18
+        gap, y = SCORE_GAP, 16 if position else 18  # the dots need the bottom row
     (away, away_font, away_color), (home, home_font, home_color) = sides
     away_width = text.width(away, away_font)
     x = 32 - (away_width + gap + text.width(home, home_font)) // 2
@@ -174,6 +186,8 @@ def draw_game(game, width, height, fonts, time_format):
             if logo(team.abbrev, scale) is None:
                 x = 63 - text.width(team.abbrev, fonts.font) if right else 1
                 text.put(x, 1, team.abbrev, fonts.font, WHITE)
+    if position:
+        _draw_dots(text, *position)
     return _compose(frame, text, scale)
 
 
@@ -223,8 +237,9 @@ def _render(matrix, frame):
     matrix.render()
 
 
-def show_game(data, matrix, game):
-    _render(matrix, draw_game(game, matrix.width, matrix.height, data.config.layout, data.config.time_format))
+def show_game(data, matrix, game, position=None):
+    fonts, time_format = data.config.layout, data.config.time_format
+    _render(matrix, draw_game(game, matrix.width, matrix.height, fonts, time_format, position))
 
 
 def show_popup(data, matrix, popup):

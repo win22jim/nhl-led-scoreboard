@@ -74,11 +74,12 @@ def _halftime(data, matrix, sleepEvent, tracker, game_id, boards, nhl):
     to handle, and None to carry on with the takeover.
     """
 
-    def ticker(other):
-        show_game(data, matrix, other)
+    def ticker(index, other):
+        show_game(data, matrix, other, (index, len(others)))
         sleepEvent.wait(TICKER_HOLD)
 
-    steps = [lambda other=other: ticker(other) for other in tracker.other_games(game_id)]
+    others = tracker.other_games(game_id)
+    steps = [lambda i=i, other=other: ticker(i, other) for i, other in enumerate(others)]
     for step in steps + list(boards):
         if _interrupted(data, sleepEvent):
             return False
