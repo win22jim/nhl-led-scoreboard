@@ -19,6 +19,12 @@ class Team:
 
 
 @dataclass
+class TeamInfo:
+    record: str = ""  # e.g. "8-23"
+    color: str = ""  # hex, without the "#"
+
+
+@dataclass
 class Game:
     id: str
     start: datetime
@@ -83,8 +89,13 @@ def _events(payload):
 
 
 def fetch_schedule(team):
-    """The team's season, or None if it could not be fetched."""
-    return _events(fetch_json(f"{BASE_URL}/teams/{team.lower()}/schedule", timeout=6, attempts=1))
+    """The team's season and record as (games, TeamInfo), or None if it could not be fetched."""
+    payload = fetch_json(f"{BASE_URL}/teams/{team.lower()}/schedule", timeout=6, attempts=1)
+    if payload is None:
+        return None
+    details = payload.get("team") or {}
+    info = TeamInfo(details.get("recordSummary") or "", details.get("color") or "")
+    return _events(payload), info
 
 
 def fetch_scoreboard(start):

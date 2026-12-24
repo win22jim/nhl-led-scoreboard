@@ -39,6 +39,8 @@ BLACK = (0, 0, 0)
 DOT_ON = (255, 50, 50)
 DOT_OFF = (70, 70, 70)
 AMBER = (255, 190, 60)
+SUMMARY_SIZE = (37, 67)  # the scrolling column, as on the hockey team summary
+TEAM_COLOR = "4e008e"
 
 _logos = {}
 _failed = {}
@@ -51,9 +53,10 @@ def _download(abbrev):
     return Image.open(BytesIO(response.content)).convert("RGBA")
 
 
-def logo(abbrev, scale):
+def logo(abbrev, scale, size=None):
     """A team logo sized for the panel, or None while it can't be fetched."""
-    key = (abbrev, scale)
+    size = size or LOGO_SIZE * scale
+    key = (abbrev, size)
     if key in _logos:
         return _logos[key]
     suffix = "-color" if abbrev.lower() in COLOR_LOGOS else ""
@@ -75,7 +78,7 @@ def logo(abbrev, scale):
         _failed[abbrev] = time.monotonic()
         return None
     image = image.crop(image.getbbox())
-    image.thumbnail((LOGO_SIZE * scale, LOGO_SIZE * scale), Image.LANCZOS)
+    image.thumbnail((size, size), Image.LANCZOS)
     _logos[key] = image
     return image
 
@@ -229,6 +232,65 @@ def draw_popup(popup, width, height, fonts):
                 text.draw.line((box[0], box[3], box[2], box[1]), fill=RED, width=2)
             x += size + gap
     return _compose(frame, text, scale)
+
+
+def _header_colors(color):
+    """The section bar colour and a text colour that reads on it."""
+    try:
+        r, g, b = (int((color or TEAM_COLOR)[i : i + 2], 16) for i in (0, 2, 4))
+    except ValueError:
+        r, g, b = (int(TEAM_COLOR[i : i + 2], 16) for i in (0, 2, 4))
+    return (r, g, b), BLACK if 0.299 * r + 0.587 * g + 0.114 * b > 150 else WHITE
+
+
+def _matchup(team, game):
+    """(our side, their side, "@ XXX" or "VS XXX")"""
+    if game.away.abbrev == team:
+        return game.away, game.home, f"@ {game.home.abbrev}"
+    return game.home, game.away, f"VS {game.away.abbrev}"
+
+
+def draw_summary(team, info, last, upcoming, font, time_format):
+    """The record, last game and next game column, laid out like the hockey team summary."""
+    image = Image.new("RGB", SUMMARY_SIZE)
+    draw = ImageDraw.Draw(image)
+    bar, bar_text = _header_colors(info.color)
+
+    def header(y, label, right):
+        draw.rectangle([0, y, right, y + 6], fill=bar)
+        draw.text((1, y), label, fill=bar_text, font=font)
+
+    def line(y, text, color=WHITE, x=0):
+        draw.text((x, y), text, fill=color, font=font)
+
+    header(0, "RECORD:", 26)
+    try:
+        wins, losses = (int(n) for n in info.record.split("-")[:2])
+        line(7, f"GP:{wins + losses}")
+        line(13, info.record)
+    except ValueError:
+        line(7, "--------", GRAY, 1)
+
+    header(21, "LAST GAME:", 36)
+    if last:
+        ours, theirs, opponent = _matchup(team, last)
+        won = ours.score > theirs.score
+        result = "W" if won else "L"
+        line(28, opponent)
+        line(34, result, GREEN if won else RED)
+        line(34, f"{last.away.score}-{last.home.score}", x=int(draw.textlength(result, font=font)) + 1)
+    else:
+        line(27, "--------", GRAY, 1)
+
+    header(42, "NEXT GAME:", 36)
+    if upcoming:
+        start = upcoming.start.astimezone()
+        line(49, start.strftime("%b %d").upper())
+        line(55, start.strftime(time_format).lstrip("0"))
+        line(61, _matchup(team, upcoming)[2])
+    else:
+        line(52, "--------", GRAY, 1)
+    return image
 
 
 def _render(matrix, frame):

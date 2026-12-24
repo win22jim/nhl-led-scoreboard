@@ -36,7 +36,7 @@ Every network retry loop in `data.py` was written against the old `requests`-bas
 
 **Winter Classic countdown** — add `winter_classic` to a board rotation. When your team plays in this season's Winter Classic it shows the days (then hours and minutes) to puck drop with the event artwork and falling snow, and leaves the rotation once the game starts. The artwork is downloaded on first use, not stored in the repository.
 
-**NBA** — follow a basketball team alongside your NHL team. Add an `nba` section under `boards`, and add `nba` to any board rotation to see the live score, last result and next game:
+**NBA** — follow a basketball team alongside your NHL team. Add an `nba` section under `boards`, and add `nba` to any board rotation. Like the hockey team summary, it shows your team's logo beside a scrolling column with the record, last game and next game; on game day the matchup or final score shows first, and a live game shows the score instead:
 
 ```json
 "nba": { "team": "UTAH", "takeover": true, "popups": true }

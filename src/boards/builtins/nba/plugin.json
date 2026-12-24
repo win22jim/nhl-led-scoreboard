@@ -1,6 +1,6 @@
 {
   "name": "NBA",
-  "description": "Your NBA team's live score, last result and next game. Live games can take over the screen.",
+  "description": "Your NBA team's record, last game, next game and live score. Live games can take over the screen.",
   "version": "1.0.0",
   "author": "NHL LED Scoreboard",
   "enabled": true,

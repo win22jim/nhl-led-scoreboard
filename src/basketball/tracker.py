@@ -11,6 +11,7 @@ debug = logging.getLogger("scoreboard")
 SCHEDULE_TTL = 6 * 3600
 SCHEDULE_RETRY = 300
 LIVE_POLL = 10
+RECORD_DELAY = 120  # after a final, how long until the record includes it
 STALE_AFTER = 180  # don't hold the screen on a score we can no longer refresh
 GAME_WINDOW = timedelta(hours=5)
 
@@ -19,6 +20,7 @@ class Tracker:
     def __init__(self, team):
         self.team = team.upper()
         self._schedule = []
+        self.info = espn.TeamInfo()
         self._schedule_due = 0.0
         self._updates = {}  # game id -> newest scoreboard version
         self._scoreboard = []  # every game on the day last polled
@@ -33,7 +35,8 @@ class Tracker:
                 debug.warning(f"NBA: couldn't load the {self.team} schedule")
                 self._schedule_due = time.monotonic() + SCHEDULE_RETRY
             else:
-                self._schedule = sorted(fetched, key=lambda g: g.start)
+                games, self.info = fetched
+                self._schedule = sorted(games, key=lambda g: g.start)
                 self._schedule_due = time.monotonic() + SCHEDULE_TTL
         return [self._updates.get(g.id, g) for g in self._schedule]
 
@@ -51,6 +54,9 @@ class Tracker:
                 self._scoreboard = scoreboard
             for latest in scoreboard or []:
                 if latest.id == game.id:
+                    if latest.state == "post":
+                        # Reload soon, for the new record
+                        self._schedule_due = min(self._schedule_due, time.monotonic() + RECORD_DELAY)
                     self._updates[game.id] = latest
                     self._updated = time.monotonic()
             return

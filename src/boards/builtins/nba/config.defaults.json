@@ -2,5 +2,7 @@
   "team": "UTAH",
   "takeover": true,
   "popups": true,
-  "duration": 8
+  "duration": 8,
+  "scroll_speed": 0.1,
+  "rotation_rate": 5
 }
