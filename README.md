@@ -39,10 +39,10 @@ Every network retry loop in `data.py` was written against the old `requests`-bas
 **NBA** — follow a basketball team alongside your NHL team. Add an `nba` section under `boards`, and add `nba` to any board rotation to see the live score, last result and next game:
 
 ```json
-"nba": { "team": "UTAH", "takeover": true }
+"nba": { "team": "UTAH", "takeover": true, "popups": true }
 ```
 
-`team` is ESPN's abbreviation (`UTAH`, `DEN`, `LAL`…). With `takeover` on, a live game fills the screen until it ends. Your NHL team comes first: its live game is never interrupted, and it takes the screen back within about 30 seconds of starting. A takeover begins between boards, so it can lag tip-off by the length of one board. It needs `live_mode` on and stays off while the screensaver is showing. Scores come from ESPN's unofficial API and logos are downloaded on first use.
+`team` is ESPN's abbreviation (`UTAH`, `DEN`, `LAL`…). With `takeover` on, a live game fills the screen until it ends. Your NHL team comes first: its live game is never interrupted, and it takes the screen back within about 30 seconds of starting. A takeover begins between boards, so it can lag tip-off by the length of one board. It needs `live_mode` on and stays off while the screensaver is showing. With `popups` on, the takeover also interrupts the score for free throws (shooter and each make or miss), technical and flagrant fouls, ejections, foul-outs, your team's 4th and 5th personal fouls, coach's challenges, and go-ahead baskets in the last two minutes. They run a little behind the TV, as fast as ESPN publishes them. Scores come from ESPN's unofficial API and logos are downloaded on first use.
 
 **Shootout screen** — during a live shootout the scoreboard shows every attempt for both teams (green square for a goal, red X for a miss or save), with a round number in sudden death. Each scorer gets the same name card as a regular goal. No configuration needed.
 

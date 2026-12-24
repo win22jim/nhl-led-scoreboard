@@ -8,7 +8,8 @@ and gives the screen back as soon as one starts.
 import logging
 import time
 
-from basketball.screen import show_game
+from basketball.plays import PlayWatcher
+from basketball.screen import show_game, show_popup
 from basketball.tracker import tracker_for
 
 debug = logging.getLogger("scoreboard")
@@ -16,6 +17,7 @@ debug = logging.getLogger("scoreboard")
 REDRAW = 5
 NHL_CHECK = 30
 FINAL_HOLD = 60
+POPUP_HOLD = 4
 
 
 def settings(data):
@@ -61,10 +63,16 @@ def run(data, matrix, sleepEvent):
     screensaver_blocked = data.screensaver_livegame
     data.screensaver_livegame = True
     nhl_checked = time.monotonic()
+    watcher = PlayWatcher(game.id, config.get("team", "UTAH")) if config.get("popups", True) else None
     try:
         while game is not None:
             if _interrupted(data, sleepEvent):
                 return False
+            for popup in watcher.poll() if watcher else []:
+                if _interrupted(data, sleepEvent):
+                    return False
+                show_popup(data, matrix, popup)
+                sleepEvent.wait(POPUP_HOLD)
             show_game(data, matrix, game)
             sleepEvent.wait(REDRAW)
             if time.monotonic() - nhl_checked >= NHL_CHECK:
