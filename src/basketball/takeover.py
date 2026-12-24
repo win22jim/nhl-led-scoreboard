@@ -11,6 +11,7 @@ day's NBA games and then the intermission boards.
 import logging
 import time
 
+from basketball.foul import FoulRenderer
 from basketball.plays import PlayWatcher
 from basketball.screen import show_game, show_popup
 from basketball.tracker import tracker_for
@@ -21,6 +22,10 @@ REDRAW = 5
 NHL_CHECK = 30
 FINAL_HOLD = 60
 POPUP_HOLD = 4
+# Free throws stay up until the last shot: shots are often 30 seconds apart
+SHOT_POLL = 2
+SHOT_POLLS = 60  # give up after two minutes without the last shot
+SHOTS_HOLD = 5
 HALFTIME_SCORE_HOLD = 10
 TICKER_HOLD = 5
 HALFTIME = "STATUS_HALFTIME"
@@ -92,6 +97,45 @@ def _halftime(data, matrix, sleepEvent, tracker, game_id, boards, nhl):
     return None
 
 
+def _popups(data, matrix, sleepEvent, watcher, nhl):
+    """
+    Show whatever just happened.
+
+    Returns True for a live NHL game, False for anything else the rotation has
+    to handle, and None to carry on with the takeover.
+    """
+    queue = list(watcher.poll())
+    while queue:
+        if _interrupted(data, sleepEvent):
+            return False
+        popup = queue.pop(0)
+        if popup.foul:
+            FoulRenderer(data, matrix, sleepEvent, popup).render()
+            continue
+        show_popup(data, matrix, popup)
+        if not popup.marks:
+            sleepEvent.wait(POPUP_HOLD)
+            continue
+        for _ in range(SHOT_POLLS):
+            if not popup.shooting:
+                break
+            sleepEvent.wait(SHOT_POLL)
+            if _interrupted(data, sleepEvent):
+                return False
+            if nhl.started():
+                return True
+            for later in watcher.poll(SHOT_POLL):
+                if later.trip == popup.trip:
+                    popup = later
+                    show_popup(data, matrix, popup)
+                else:
+                    queue.append(later)
+            if any(p.marks for p in queue):  # someone else is at the line: this trip is over
+                break
+        sleepEvent.wait(SHOTS_HOLD)
+    return None
+
+
 def run(data, matrix, sleepEvent, boards=()):
     """
     Show the live game until it ends. `boards` are callables that each show one
@@ -119,11 +163,10 @@ def run(data, matrix, sleepEvent, boards=()):
         while game is not None:
             if _interrupted(data, sleepEvent):
                 return False
-            for popup in watcher.poll() if watcher else []:
-                if _interrupted(data, sleepEvent):
-                    return False
-                show_popup(data, matrix, popup)
-                sleepEvent.wait(POPUP_HOLD)
+            if watcher:
+                result = _popups(data, matrix, sleepEvent, watcher, nhl)
+                if result is not None:
+                    return result
             show_game(data, matrix, game)
             if game.status == HALFTIME:
                 sleepEvent.wait(HALFTIME_SCORE_HOLD)

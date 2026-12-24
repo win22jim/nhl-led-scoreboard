@@ -31,6 +31,19 @@ class Popup:
     name: str = ""
     detail: str = ""
     marks: list = field(default_factory=list)  # free throws: True, False or None (still to come)
+    trip: tuple = ()  # free throws: which trip the marks belong to
+    # Fouls use the penalty screen: "FOUL @ clock", then `big` and `label` under the name
+    foul: bool = False
+    number: str = ""
+    clock: str = ""
+    color: str = ""
+    big: str = ""
+    label: str = ""
+
+    @property
+    def shooting(self):
+        """True while a free throw trip has its last shot still to come."""
+        return bool(self.marks) and self.marks[-1] is None
 
 
 def _clock_seconds(clock):
@@ -51,11 +64,12 @@ def _age(play):
 
 
 def _roster(summary):
-    """Team abbreviations by id, and each player's name and foul count."""
-    teams, players = {}, {}
+    """Team abbreviations and colours by id, and each player's name, number and foul count."""
+    teams, colors, players = {}, {}, {}
     for block in (summary.get("boxscore") or {}).get("players") or []:
         team = block.get("team") or {}
         teams[str(team.get("id"))] = team.get("abbreviation", "")
+        colors[team.get("abbreviation", "")] = team.get("color", "")
         for group in block.get("statistics") or []:
             keys = group.get("keys") or []
             for entry in group.get("athletes") or []:
@@ -68,9 +82,15 @@ def _roster(summary):
                 full = athlete.get("displayName", "")
                 players[str(athlete.get("id"))] = {
                     "name": full.partition(" ")[2] or full,
+                    "number": str(athlete.get("jersey", "")),
                     "fouls": fouls,
                 }
-    return teams, players
+    return teams, colors, players
+
+
+def _key(play):
+    # ESPN can renumber live plays, so an id alone may come back as a different play
+    return play.get("id"), (play.get("type") or {}).get("text"), play.get("text")
 
 
 class PlayWatcher:
@@ -84,8 +104,8 @@ class PlayWatcher:
         self._fouls = set()  # (player id, foul count) already announced
         self._polled = 0.0
 
-    def poll(self):
-        if time.monotonic() - self._polled < POLL:
+    def poll(self, every=POLL):
+        if time.monotonic() - self._polled < every:
             return []
         self._polled = time.monotonic()
         summary = fetch_json(f"{espn.BASE_URL}/summary?event={self.game_id}", timeout=5, attempts=1)
@@ -100,21 +120,24 @@ class PlayWatcher:
     def read(self, summary):
         plays = summary.get("plays") or []
         if self._seen is None:
-            self._seen = {p.get("id") for p in plays}
+            self._seen = {_key(p) for p in plays}
             return []
-        new = [p for p in plays if p.get("id") not in self._seen]
+        new = [p for p in plays if _key(p) not in self._seen]
         if not new:
             return []
-        self._seen.update(p.get("id") for p in new)
+        self._seen.update(_key(p) for p in new)
 
-        teams, players = _roster(summary)
+        teams, colors, players = _roster(summary)
         popups, trips = [], {}
         for play in new:
             if _age(play) > FRESH:
                 continue
             popup = self._popup(play, plays, teams, players, trips)
             if popup:
+                if popup.foul:
+                    popup.color = colors.get(popup.team, "")
                 popups.append(popup)
+                debug.info(f"NBA popup: {popup.title} {popup.team} {popup.name} {popup.marks or ''}")
         return popups[-MAX_PER_POLL:]
 
     def _popup(self, play, plays, teams, players, trips):
@@ -125,6 +148,11 @@ class PlayWatcher:
         player = players.get(athlete_id, {})
         label = player.get("name", "")
 
+        def foul(title, big="", word=""):
+            clock = (play.get("clock") or {}).get("displayValue", "")
+            number = player.get("number", "")
+            return Popup(team, title, label, foul=True, number=number, clock=clock, big=big, label=word)
+
         if kind.startswith("Free Throw"):
             return self._free_throw(play, kind, team, athlete_id, label, trips)
         if not team:
@@ -134,21 +162,21 @@ class PlayWatcher:
             result = result or ("CALL STANDS" if "Stands" in kind or "Supported" in kind else "UNDER REVIEW")
             return Popup(team, "CHALLENGE", detail=result)
         if kind == "Ejection":
-            return Popup(team, "EJECTED", label)
+            return foul("EJECTED", word="EJECTED")
         if "Flagrant" in kind:
-            return Popup(team, f"FLAGRANT {kind.split()[-1]}", label)
+            return foul("FLAGRANT", f"F{kind.split()[-1]}", "FLAGRANT")
         if "Technical" in kind:
-            title = "DOUBLE TECH" if "Double" in kind else "TECHNICAL"
-            return Popup(team, title, label, "FOUL")
+            double = "Double" in kind
+            return foul("TECHNICAL", "T", "DOUBLE TECH" if double else "TECHNICAL")
         if kind.endswith("Foul"):  # "Offensive Foul Turnover" repeats "Offensive Foul"
             fouls = player.get("fouls", 0)
             if (athlete_id, fouls) in self._fouls:  # the box score can trail the plays
                 return None
             self._fouls.add((athlete_id, fouls))
             if fouls >= FOUL_OUT:
-                return Popup(team, "FOULED OUT", label)
+                return foul("FOULED OUT", str(fouls), "FOULED OUT")
             if fouls in FOUL_TROUBLE and team == self.team:
-                return Popup(team, "FOUL TROUBLE", label, f"{fouls} FOULS")
+                return foul("FOULS", str(fouls), "FOULS")
             return None
         if play.get("scoringPlay") and self._go_ahead(play, plays):
             return Popup(team, "GO AHEAD!", label, f"{play['awayScore']}-{play['homeScore']}")
@@ -169,7 +197,7 @@ class PlayWatcher:
             trips[key].marks = list(marks)
             return None
         title = f"{flavour} FREE THROW" if flavour == "TECH" else "FREE THROWS"
-        trips[key] = Popup(team, title, label, marks=list(marks))
+        trips[key] = Popup(team, title, label, marks=list(marks), trip=key)
         return trips[key]
 
     def _go_ahead(self, play, plays):

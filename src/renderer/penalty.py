@@ -14,6 +14,8 @@ debug = logging.getLogger("scoreboard")
 """
 
 class PenaltyRenderer:
+    TITLE = "PENALTY"
+
     def __init__(self, data, matrix, sleepEvent, team):
         penalty_details = team.penalties[-1] # Get the last goal of the list of plays
         team_colors = data.config.team_colors
@@ -114,7 +116,7 @@ class PenaltyRenderer:
 
         self.matrix.draw_text_layout(
             self.layout.header,
-            "PENALTY @ {}".format(self.periodTime),
+            "{} @ {}".format(self.TITLE, self.periodTime),
             fillColor=(0, 0, 0),
             backgroundColor=(255,195,12)
         )
@@ -139,13 +141,16 @@ class PenaltyRenderer:
         )
         self.matrix.draw_text_layout(
             self.layout.minutes,
-            "{}:00".format(self.penaltyMinutes),
+            self.minutes_text(),
         )
         self.matrix.draw_text_layout(
             self.layout.severity,
             self.severity,
             fillColor=(255,195,12),
         )
+
+    def minutes_text(self):
+        return "{}:00".format(self.penaltyMinutes)
 
     def draw_hashtag(self):
         hashtag_dots = [
