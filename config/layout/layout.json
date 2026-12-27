@@ -163,6 +163,25 @@
       "font": "small",
       "align": "left"
     },
+    "even_strength_badge_away": {
+      "position": [
+        14,
+        "100%"
+      ],
+      "font": "small",
+      "align": "left-bottom"
+    },
+    "even_strength_badge_home": {
+      "position": [
+        [
+          "100%",
+          -14
+        ],
+        "100%"
+      ],
+      "font": "small",
+      "align": "right-bottom"
+    },
     "irregular_status": {
       "position": [
         "50%",

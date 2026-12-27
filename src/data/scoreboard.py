@@ -200,6 +200,30 @@ class GameSummaryBoard:
         )
         return output
 
+def get_even_strength(overview):
+    """4 or 3 while both teams are skating 4-on-4 or 3-on-3, otherwise None."""
+    situation = overview.get("situation")
+    if situation:
+        away = situation["awayTeam"]["strength"]
+        home = situation["homeTeam"]["strength"]
+    else:
+        # The newest play in this period carries [away goalie][away skaters][home skaters][home goalie]
+        period = (overview.get("periodDescriptor") or {}).get("number")
+        code = next(
+            (
+                play["situationCode"]
+                for play in reversed(overview.get("plays") or [])
+                if play.get("situationCode") and (play.get("periodDescriptor") or {}).get("number") == period
+            ),
+            "",
+        )
+        # Both goalies must be in net: a pulled goalie is not even strength
+        if len(code) != 4 or not code.isdigit() or code[0] != "1" or code[3] != "1":
+            return None
+        away, home = int(code[1]), int(code[2])
+    return away if away == home and away in (3, 4) else None
+
+
 class Scoreboard(GameSummaryBoard):
     """Full scoreboard with play-by-play details, extends GameSummaryBoard"""
 
@@ -312,6 +336,8 @@ class Scoreboard(GameSummaryBoard):
         except Exception:
             debug.info("Situation Load Error")
             exit()
+
+        self.even_strength = get_even_strength(overview)
 
         # Override parent's TeamScore with enriched version (includes goals, penalties, etc.)
         away_team_sog = away_team["sog"] if away_team.get("sog") else 0
