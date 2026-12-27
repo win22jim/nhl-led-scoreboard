@@ -134,6 +134,8 @@ class ScoreboardRenderer:
             else:
                 debug.debug("Drawing power play indicators")
                 self.draw_power_play_indicators()
+        elif self.scoreboard.even_strength:
+            self.draw_even_strength()
 
 
     def draw_final(self):
@@ -181,6 +183,23 @@ class ScoreboardRenderer:
             self.layout.vs,
             'VS'
         )
+        self.matrix.render()
+
+    def draw_even_strength(self):
+        """During 4-on-4 and 3-on-3 play, the skater count in each team's colour where the PP badge sits."""
+        skaters = str(self.scoreboard.even_strength)
+        for team, badge in (
+            (self.scoreboard.away_team, self.layout.even_strength_badge_away),
+            (self.scoreboard.home_team, self.layout.even_strength_badge_home),
+        ):
+            color = self.team_colors.color("{}.primary".format(team.id))
+            text_color = self.team_colors.color("{}.text".format(team.id))
+            self.matrix.draw_text_layout(
+                badge,
+                skaters,
+                backgroundColor=(color['r'], color['g'], color['b']),
+                fillColor=(text_color['r'], text_color['g'], text_color['b'])
+            )
         self.matrix.render()
 
     def draw_power_play_details(self):
