@@ -186,14 +186,20 @@ class ScoreboardRenderer:
         self.matrix.render()
 
     def draw_even_strength(self):
-        """During 4-on-4 and 3-on-3 play, the skater count in each team's colour where the PP badge sits."""
+        """During 4-on-4 and 3-on-3 play, each team's badge and countdown, laid out like the PP badge."""
         skaters = str(self.scoreboard.even_strength)
-        for team, badge in (
-            (self.scoreboard.away_team, self.layout.even_strength_badge_away),
-            (self.scoreboard.home_team, self.layout.even_strength_badge_home),
+        away_time, home_time = self.scoreboard.even_strength_times
+        for side, team, time in (
+            ("away", self.scoreboard.away_team, away_time),
+            ("home", self.scoreboard.home_team, home_time),
         ):
             color = self.team_colors.color("{}.primary".format(team.id))
             text_color = self.team_colors.color("{}.text".format(team.id))
+            if time and self.show_power_play_details:
+                self.matrix.draw_text_layout(getattr(self.layout, f"pp_badge_{side}_time"), time)
+                badge = getattr(self.layout, f"pp_badge_{side}")
+            else:
+                badge = getattr(self.layout, f"even_strength_badge_{side}")
             self.matrix.draw_text_layout(
                 badge,
                 skaters,

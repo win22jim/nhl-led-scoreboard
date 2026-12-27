@@ -89,6 +89,9 @@ class GameSummaryBoard:
     def __init__(self, game_details, data, game_obj=None):
         time_format = data.config.time_format
 
+        # Only the full Scoreboard knows the skater counts; the ticker draws with this class too
+        self.even_strength = None
+
         # Store game - create if not provided
         try:
             self._game = game_obj if game_obj else get_game(game_details["id"])
@@ -221,7 +224,60 @@ def get_even_strength(overview):
         if len(code) != 4 or not code.isdigit() or code[0] != "1" or code[3] != "1":
             return None
         away, home = int(code[1]), int(code[2])
-    return away if away == home and away in (3, 4) else None
+    if away != home or away not in (3, 4):
+        return None
+    # Overtime is always 3-on-3, except in the playoffs, so there it goes without saying
+    if away == 3 and (overview.get("periodDescriptor") or {}).get("periodType") == "OT" and overview.get("gameType") != 3:
+        return None
+    return away
+
+
+def _seconds(clock):
+    minutes, seconds = clock.split(":")
+    return int(minutes) * 60 + int(seconds)
+
+
+def get_penalty_times(overview, away_id, home_id):
+    """(away, home): "MM:SS" until each team gets its next skater back, or None if unknown."""
+    try:
+        period = overview["periodDescriptor"]["number"]
+        short_overtime = overview["periodDescriptor"].get("periodType") == "OT" and overview.get("gameType") != 3
+        now = (period - 1) * 1200 + (300 if short_overtime else 1200) - overview["clock"]["secondsRemaining"]
+        ends = {away_id: [], home_id: []}  # [end in game seconds, was it a minor]
+        for play in overview["plays"]:
+            kind = play.get("typeDescKey")
+            if kind not in ("penalty", "goal"):
+                continue
+            at = (play["periodDescriptor"]["number"] - 1) * 1200 + _seconds(play["timeInPeriod"])
+            details = play.get("details") or {}
+            team = details.get("eventOwnerTeamId")
+            if team not in ends:
+                continue
+            if kind == "penalty":
+                # Misconducts and penalty shots leave the team at full strength
+                if details.get("typeCode") in ("MIN", "BEN", "MAJ") and details.get("duration"):
+                    ends[team].append([at + details["duration"] * 60, details["typeCode"] != "MAJ"])
+                continue
+            code = play.get("situationCode") or ""
+            if len(code) != 4:
+                continue
+            scorer, other = (code[1], code[2]) if team == away_id else (code[2], code[1])
+            if scorer <= other:
+                continue
+            # A power play goal releases the minor closest to ending
+            victim = home_id if team == away_id else away_id
+            minors = sorted(p for p in ends[victim] if p[1] and p[0] > at)
+            if minors:
+                ends[victim].remove(minors[0])
+                if minors[0][0] - at > 120:  # a double minor still has its second half
+                    ends[victim].append([at + 120, True])
+        times = []
+        for team in (away_id, home_id):
+            left = min((end - now for end, _ in ends[team] if end > now), default=None)
+            times.append(None if left is None else "{:02d}:{:02d}".format(*divmod(left, 60)))
+        return tuple(times)
+    except (KeyError, TypeError, ValueError):
+        return None, None
 
 
 class Scoreboard(GameSummaryBoard):
@@ -338,6 +394,9 @@ class Scoreboard(GameSummaryBoard):
             exit()
 
         self.even_strength = get_even_strength(overview)
+        self.even_strength_times = (
+            get_penalty_times(overview, away_team_id, home_team_id) if self.even_strength else (None, None)
+        )
 
         # Override parent's TeamScore with enriched version (includes goals, penalties, etc.)
         away_team_sog = away_team["sog"] if away_team.get("sog") else 0

@@ -36,7 +36,7 @@ Every network retry loop in `data.py` was written against the old `requests`-bas
 
 **Winter Classic countdown** — add `winter_classic` to a board rotation. When your team plays in this season's Winter Classic it shows the days (then hours and minutes) to puck drop with the event artwork and falling snow, and leaves the rotation once the game starts. The artwork is downloaded on first use, not stored in the repository.
 
-**4-on-4 and 3-on-3 tag** — while both teams are skating four or three a side (matching penalties, or regular-season overtime), a 4 or 3 appears for each team in its colour, where the power play badge sits. No configuration needed.
+**4-on-4 and 3-on-3 tag** — while both teams are skating four or three a side (matching penalties, or regular-season overtime), a 4 or 3 appears for each team in its colour, where the power play badge sits, with a countdown to that team's next skater returning (the countdown needs `show_power_play_details`). Regular-season overtime is always 3-on-3, so no 3 is shown there. No configuration needed.
 
 **Shootout screen** — during a live shootout the scoreboard shows every attempt for both teams (green square for a goal, red X for a miss or save), with a round number in sudden death. Each scorer gets the same name card as a regular goal. No configuration needed.
 
